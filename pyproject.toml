@@ -1,0 +1,12 @@
+[project]
+name = "convertpdf2pub"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.14"
+dependencies = [
+    "ebooklib>=0.20",
+    "pymupdf>=1.26.7",
+    "reportlab>=4.4.7",
+    "tqdm>=4.67.1",
+]
