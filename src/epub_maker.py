@@ -2,6 +2,45 @@
 from ebooklib import epub
 import os
 from typing import List, Dict
+import zipfile
+import re
+
+def patch_opf(epub_path: str, metadata: Dict):
+    """
+    Manually patches the content.opf file to ensure EPUB 2.0 compatibility
+    and inject correct identifiers for Calibre.
+    """
+    temp_epub = epub_path + ".tmp"
+    
+    with zipfile.ZipFile(epub_path, 'r') as zin, zipfile.ZipFile(temp_epub, 'w') as zout:
+        for item in zin.infolist():
+            data = zin.read(item.filename)
+            
+            if item.filename.endswith('content.opf'):
+                content = data.decode('utf-8')
+                
+                # 1. Keep version="3.0" (Do not downgrade, fixes structural errors)
+                # content = content.replace('version="3.0"', 'version="2.0"')
+                
+                # 2. Inject Identifiers
+                # We look for the closing metadata tag to insert before it
+                meta_chunk = ""
+                
+                if metadata.get("isbn"):
+                    meta_chunk += f'    <dc:identifier id="isbn_id" opf:scheme="ISBN">{metadata["isbn"]}</dc:identifier>\n'
+                    
+                if metadata.get("google_id"):
+                    meta_chunk += f'    <dc:identifier id="google_id" opf:scheme="GOOGLE">{metadata["google_id"]}</dc:identifier>\n'
+                
+                # Insert before </metadata>
+                if meta_chunk:
+                    content = content.replace('</metadata>', meta_chunk + '  </metadata>')
+                
+                data = content.encode('utf-8')
+            
+            zout.writestr(item, data)
+            
+    os.replace(temp_epub, epub_path)
 
 def create_epub(content: List[Dict], images: Dict[str, bytes], output_path: str, metadata: Dict):
     """
@@ -11,17 +50,14 @@ def create_epub(content: List[Dict], images: Dict[str, bytes], output_path: str,
     metadata: Dict with title, authors, language
     """
     book = epub.EpubBook()
+    # book.EPUB_VERSION = 2.0 # Logic handled by patch_opf
     
     # Set basic metadata
     book.set_identifier(os.path.basename(output_path))
     book.set_title(metadata.get("title", "Untitled"))
     book.set_language(metadata.get("language", "pt-BR"))
     
-    # Add Authors
-    authors = metadata.get("authors", [])
-    if not authors:
-         authors = ["Unknown Author"]
-    for i, author in enumerate(authors):
+    for i, author in enumerate(metadata.get("authors", ["Unknown"])):
         book.add_author(author, uid=f'creator{i+1}')
         
     # Extended Metadata
@@ -35,9 +71,16 @@ def create_epub(content: List[Dict], images: Dict[str, bytes], output_path: str,
     for subject in metadata.get("subjects", []):
          book.add_metadata('DC', 'subject', subject)
          
-    if metadata.get("isbn"):
-        # Overwrite default ID if we have a real ISBN
-        book.set_identifier(metadata["isbn"])
+    # Identifiers (ISBN/Google) handled by patch_opf post-processing
+        
+    # Calibre Rating (Range 1-10)
+    rating_5 = metadata.get("rating")
+    if rating_5:
+        try:
+            rating_10 = float(rating_5) * 2
+            book.add_metadata(None, "meta", str(rating_10), {"name": "calibre:rating", "content": str(rating_10)})
+        except:
+            pass
         
     # Set Cover
     cover_data = metadata.get("cover_data")
@@ -140,3 +183,6 @@ def create_epub(content: List[Dict], images: Dict[str, bytes], output_path: str,
     book.spine = ['nav'] + epub_chapters
     
     epub.write_epub(output_path, book, {})
+    
+    # Post-process to fix OPF metadata for Calibre
+    patch_opf(output_path, metadata)

@@ -93,9 +93,32 @@ def fetch_metadata(filename: str) -> Dict:
             # Extended Metadata
             published_date = info.get("publishedDate", "")
             publisher = info.get("publisher", "")
-            description = info.get("description", "")
+            
+            # Description Parsing & Formatting
+            import html
+            raw_desc = info.get("description", "")
+            # Unescape HTML entities
+            clean_desc = html.unescape(raw_desc)
+            # Replace tags with newlines
+            clean_desc = clean_desc.replace("<br>", "\n").replace("<p>", "\n\n").replace("</p>", "").replace(".", ".\n").replace(" ;", ";").replace("; ", ";\n")
+            # Remove remaining tags
+            clean_desc = re.sub(r'<[^>]+>', '', clean_desc)
+            # Normalize whitespace but preserve newlines
+            # Split by newlines, strip each line, then rejoin with double newlines if it looks like paragraphs
+            # Or just ensure distinct blocks
+            lines = [line.strip() for line in clean_desc.splitlines() if line.strip()]
+            clean_desc = "\n\n".join(lines)
+            
             categories = info.get("categories", [])
             identifiers = info.get("industryIdentifiers", [])
+            
+            # Ratings
+            rating = info.get("averageRating") # Float 1-5
+            # ratings_count = info.get("ratingsCount") # Not used for calibre tag but good to know
+            
+            google_id = data["items"][0].get("id")
+            
+            description = clean_desc
             
             isbn = ""
             # Prefer ISBN_13, then ISBN_10
@@ -164,7 +187,9 @@ def fetch_metadata(filename: str) -> Dict:
                 "publisher": publisher,
                 "description": description,
                 "subjects": categories,
-                "isbn": isbn
+                "isbn": isbn,
+                "rating": rating,
+                "google_id": google_id
             }
         else:
             print("No metadata found online. Using filename info.")
