@@ -85,14 +85,9 @@ def extract_content(pdf_path: str, config: LayoutConfig) -> Tuple[List[Dict], Di
     else:
         median_x0 = 0
 
-    # 2. Reconstruct Structure with Smart Paragraph Detection
-    chapters = []
-    current_chapter_title = "Unknown Chapter"
-    current_chapter_body = [] # List of strings (html paragraphs)
-    
     # 2. Reconstruct Structure with Code & Paragraph Detection
     chapters = []
-    current_chapter_title = "Unknown Chapter"
+    current_chapter_title = "Abertura"
     current_chapter_body = [] 
     
     import html
@@ -112,7 +107,7 @@ def extract_content(pdf_path: str, config: LayoutConfig) -> Tuple[List[Dict], Di
             p_text = p_text.replace("- ", "") 
             if p_text:
                 safe_text = html.escape(p_text)
-                current_chapter_body.append(f"<p>{safe_text}</p>")
+                current_chapter_body.append(f'<p class="justify">{safe_text}</p>')
             current_para.clear()
 
     def flush_code():

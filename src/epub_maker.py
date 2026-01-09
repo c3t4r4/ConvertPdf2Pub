@@ -101,6 +101,64 @@ def create_epub(content: List[Dict], images: Dict[str, bytes], output_path: str,
         img.content = data
         book.add_item(img)
     
+    # Define CSS style
+    # Justified text, indentation for paragraphs, readable line height
+    style = '''
+    body { 
+        font-family: serif; 
+        line-height: 1.5;
+        margin: 0;
+        padding: 0 0.5em; /* Minimal padding */
+        hyphens: auto; 
+    } 
+    p { 
+        margin-top: 0;
+        margin-bottom: 0;
+        text-indent: 1.5em; 
+        text-align: justify;
+        display: block;
+    } 
+    p.justify {
+        text-align: justify;
+        display: block;
+    }
+    h1, h2, h3 { 
+        text-align: center; 
+        margin-top: 2em; 
+        margin-bottom: 1em; 
+        text-indent: 0;
+    }
+    img { 
+        max-width: 100%; 
+        height: auto; 
+        display: block; 
+        margin: 1em auto; 
+    }
+    pre {
+        white-space: pre-wrap;
+        font-family: "Courier New", monospace;
+        font-weight: bold;
+        padding: 0.8em;
+        margin: 1em 0;
+        text-align: left;
+        text-indent: 0;
+        border-radius: 4px;
+        filter: brightness(0.90); /* 5% mais escuro que o fundo */
+        border: 1px solid currentColor;
+        opacity: 0.9;
+    }
+    .toc-entry {
+        text-align: left;
+        text-indent: 0;
+        margin-bottom: 0.5em;
+        white-space: nowrap;
+        overflow: hidden;
+        text_overflow: ellipsis;
+    }
+    '''
+    nav_css = epub.EpubItem(uid="style_nav", file_name="style/nav.css", media_type="text/css", content=style)
+    book.add_item(nav_css)
+
     # Create chapters
     epub_chapters = []
     toc = []
@@ -118,66 +176,19 @@ def create_epub(content: List[Dict], images: Dict[str, bytes], output_path: str,
         c = epub.EpubHtml(title=chapter_title, file_name=f'chap_{i+1}.xhtml', lang='en')
         c.content = html_content
         
+        # Link CSS
+        c.add_item(nav_css)
+        
         book.add_item(c)
         epub_chapters.append(c)
         toc.append(c)
-        
+    
     # Define Table of Contents
     book.toc = tuple(toc)
     
     # Add default NCX and Nav file
     book.add_item(epub.EpubNcx())
     book.add_item(epub.EpubNav())
-    
-    # Define CSS style
-    # Justified text, indentation for paragraphs, readable line height
-    style = '''
-    body { 
-        font-family: serif; 
-        line-height: 1.5;
-        margin: 5%;
-        hyphens: auto; 
-    } 
-    p { 
-        margin-top: 0;
-        margin-bottom: 0;
-        text-indent: 1.5em; 
-        text-align: justify;
-    } 
-    h1, h2, h3 { 
-        text-align: center; 
-        margin-top: 2em; 
-        margin-bottom: 1em; 
-        text-indent: 0;
-    }
-    img { 
-        max-width: 100%; 
-        height: auto; 
-        display: block; 
-        margin: 1em auto; 
-    }
-    pre {
-        white-space: pre-wrap;
-        font-family: monospace;
-        background-color: #f5f5f5;
-        padding: 0.5em;
-        margin: 1em 0;
-        text-align: left;
-        text-indent: 0;
-        border-radius: 4px;
-        font-size: 0.9em;
-    }
-    .toc-entry {
-        text-align: left;
-        text-indent: 0;
-        margin-bottom: 0.5em;
-        white-space: nowrap;
-        overflow: hidden;
-        text_overflow: ellipsis;
-    }
-    '''
-    nav_css = epub.EpubItem(uid="style_nav", file_name="style/nav.css", media_type="text/css", content=style)
-    book.add_item(nav_css)
     
     # Add spine
     book.spine = ['nav'] + epub_chapters
