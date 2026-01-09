@@ -1,3 +1,6 @@
+# MacOS
+.DS_Store
+
 # Python-generated files
 __pycache__/
 *.py[oc]
@@ -8,3 +11,9 @@ wheels/
 
 # Virtual environments
 .venv
+
+# Livros
+*.pdf
+*.PDF
+*.epub
+*.EPUB

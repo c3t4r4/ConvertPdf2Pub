@@ -1,6 +1,5 @@
-def main():
-    print("Hello from convertpdf2pub!")
+import src.main as main
 
 
 if __name__ == "__main__":
-    main()
+    main.main()
